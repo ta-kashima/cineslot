@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String   @id                // Firebase UID
+  email       String   @unique
+  displayName String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  favorites        Favorite[]
+  genrePreferences GenrePreference[]
+  settings         UserSettings?
+  viewHistory      ViewHistory[]
+}
+
+model Favorite {
+  id           Int      @id @default(autoincrement())
+  userId       String
+  movieId      Int
+  title        String
+  posterPath   String?
+  runtime      Int      @default(0)
+  voteAverage  Float    @default(0)
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, movieId])
+  @@index([userId])
+}
+
+model GenrePreference {
+  id      Int    @id @default(autoincrement())
+  userId  String
+  genreId Int
+  weight  Int    @default(0) // -2 ~ +2 (UI: ★1~★5 → -2~+2)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, genreId])
+  @@index([userId])
+}
+
+model UserSettings {
+  id              Int     @id @default(autoincrement())
+  userId          String  @unique
+  darkMode        Boolean @default(false)
+  defaultProviders Json   @default("[]") // number[]
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ViewHistory {
+  id             Int       @id @default(autoincrement())
+  userId         String
+  movieId        Int
+  status         String    // "watched" | "to_watch"
+  title          String
+  posterPath     String?
+  runtime        Int       @default(0)
+  voteAverage    Float     @default(0)
+  collectionId   Int?                    // TMDB コレクション ID（シリーズ物のみ）
+  collectionName String?                 // コレクション名
+  watchedAt      DateTime?               // watched 時のみ設定
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, movieId])
+  @@index([userId])
+  @@index([userId, status])
+  @@index([userId, collectionId])
+}
