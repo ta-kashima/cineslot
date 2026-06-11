@@ -9,12 +9,6 @@ dist/
 .env.*
 !.env.example
 
-# Firebase サービスアカウントキー（JSON形式）
-*service-account*.json
-*serviceAccount*.json
-firebase-adminsdk*.json
-*-firebase-adminsdk-*.json
-
 # ログ
 logs/
 *.log

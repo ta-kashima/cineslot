@@ -7,14 +7,11 @@ dist/
 .env.*
 !.env.example
 
-# Firebase サービスアカウントキー
-*service-account*.json
-*serviceAccount*.json
-firebase-adminsdk*.json
-*-firebase-adminsdk-*.json
-
 # Claude Code ローカル設定
 .claude/settings.local.json
+
+# デプロイ作業メモ（個人用・公開しない）
+DEPLOY.md
 
 # ログ
 logs/

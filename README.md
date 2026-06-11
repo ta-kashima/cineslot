@@ -16,7 +16,7 @@ It recommends single / double / triple feature plans that fit your available tim
 - **視聴履歴**：「視聴済み」「観たい」を記録、統計表示
 - **おすすめ**：シリーズ続編の優先提案＋嗜好スコアによるパーソナライズ
 - **ジャンル嗜好設定**：★評価で好みを登録し提案順位に反映
-- **認証**：Firebase Authentication（メール／パスワード）
+- **認証**：Amazon Cognito（メール／パスワード）
 
 ---
 
@@ -28,12 +28,12 @@ It recommends single / double / triple feature plans that fit your available tim
 - Tailwind CSS
 - React Router
 - Zustand
-- Firebase Authentication
+- Amazon Cognito（amazon-cognito-identity-js）
 
 **バックエンド**
 - Node.js + Express + TypeScript
 - Prisma ORM + PostgreSQL
-- Firebase Admin SDK（IDトークン検証）
+- Amazon Cognito（aws-jwt-verify で IDトークン検証）
 - TMDB API（映画データ取得）
 - Zod（バリデーション）
 - Vitest（単体テスト）
@@ -45,7 +45,7 @@ It recommends single / double / triple feature plans that fit your available tim
 ### 前提 / Prerequisites
 - Node.js
 - PostgreSQL
-- Firebase プロジェクト
+- AWS アカウント（Amazon Cognito ユーザープール）
 - TMDB API トークン
 
 ### バックエンド / Backend
@@ -88,12 +88,12 @@ See `.env.example` in each directory for required variables.
 **backend**
 - `DATABASE_URL` — PostgreSQL 接続文字列
 - `TMDB_READ_ACCESS_TOKEN` — TMDB API v4 読み取りトークン
-- `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` — Firebase Admin SDK
+- `COGNITO_USER_POOL_ID` / `COGNITO_CLIENT_ID` — Amazon Cognito（IDトークン検証）
 - `ALLOWED_ORIGINS` — CORS 許可オリジン（カンマ区切り）
 
 **frontend**
 - `VITE_API_BASE_URL` — API のベース URL
-- Firebase Web SDK 設定値
+- `VITE_COGNITO_USER_POOL_ID` / `VITE_COGNITO_CLIENT_ID` — Amazon Cognito 設定値
 
 ---
 

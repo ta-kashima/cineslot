@@ -8,7 +8,7 @@ datasource db {
 }
 
 model User {
-  id          String   @id                // Firebase UID
+  id          String   @id                // Cognito sub（ユーザーの一意ID）
   email       String   @unique
   displayName String?
   createdAt   DateTime @default(now())
