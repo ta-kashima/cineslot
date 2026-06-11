@@ -1,5 +1,15 @@
 import { Request, Response, NextFunction } from 'express';
-import { admin } from '../config/firebase';
+import { idTokenVerifier } from '../config/cognito';
+
+// Cognito の IDトークンを検証し、req.user を組み立てる共通処理
+const verify = async (token: string) => {
+  const payload = await idTokenVerifier.verify(token);
+  return {
+    id: payload.sub,
+    email: (payload.email as string | undefined) ?? '',
+    displayName: payload.name as string | undefined,
+  };
+};
 
 // 認証必須：トークンがないか無効なら 401 を返す
 export const authRequired = async (req: Request, res: Response, next: NextFunction) => {
@@ -9,8 +19,7 @@ export const authRequired = async (req: Request, res: Response, next: NextFuncti
     return;
   }
   try {
-    const decoded = await admin.auth().verifyIdToken(token);
-    req.user = { id: decoded.uid, email: decoded.email ?? '', displayName: decoded.name };
+    req.user = await verify(token);
     next();
   } catch {
     res.status(401).json({ error: { code: 'INVALID_TOKEN', message: 'トークンが無効です' } });
@@ -25,8 +34,7 @@ export const authOptional = async (req: Request, res: Response, next: NextFuncti
     return next();
   }
   try {
-    const decoded = await admin.auth().verifyIdToken(token);
-    req.user = { id: decoded.uid, email: decoded.email ?? '', displayName: decoded.name };
+    req.user = await verify(token);
   } catch {
     req.user = null;
   }

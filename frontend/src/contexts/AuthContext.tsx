@@ -1,66 +1,73 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
-  User,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  updateProfile,
-  signOut,
-} from 'firebase/auth';
-import { auth } from '../lib/firebase';
+  AuthUser,
+  getCurrentAuthUser,
+  signIn,
+  signUp as cognitoSignUp,
+  confirmSignUp as cognitoConfirmSignUp,
+  resendConfirmationCode,
+  signOut as cognitoSignOut,
+} from '../lib/cognito';
 import { apiClient } from '../lib/axios';
 
 interface AuthContextValue {
-  user: User | null;
+  user: AuthUser | null;
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
   signup: (email: string, password: string, displayName?: string) => Promise<void>;
+  confirmSignup: (email: string, code: string) => Promise<void>;
+  resendCode: (email: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+// ログイン後に DB の User レコードを upsert する（外部キー制約対策）
+const syncUser = async () => {
+  try {
+    await apiClient.get('/auth/me');
+  } catch (err) {
+    console.error('ユーザー情報の同期に失敗しました', err);
+  }
+};
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // 起動時：保存済みセッションがあれば復元
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser) {
-        // DB に User レコードを upsert する（外部キー制約対策）
-        try {
-          await apiClient.get('/auth/me');
-        } catch (err) {
-          console.error('ユーザー情報の同期に失敗しました', err);
-        }
-      }
-      setUser(firebaseUser);
+    (async () => {
+      const current = await getCurrentAuthUser();
+      if (current) await syncUser();
+      setUser(current);
       setIsLoading(false);
-    });
-    return unsubscribe;
+    })();
   }, []);
 
   const login = async (email: string, password: string) => {
-    await signInWithEmailAndPassword(auth, email, password);
+    const authUser = await signIn(email, password);
+    await syncUser();
+    setUser(authUser);
   };
 
+  // 登録のみ。確認コード入力 → confirmSignup → login の流れで利用する
   const signup = async (email: string, password: string, displayName?: string) => {
-    const { user: newUser } = await createUserWithEmailAndPassword(auth, email, password);
-    if (displayName) {
-      await updateProfile(newUser, { displayName });
-      // updateProfile は onAuthStateChanged を再発火しないため、トークンを強制リフレッシュして DB を再同期
-      await newUser.getIdToken(true);
-      try {
-        await apiClient.get('/auth/me');
-      } catch (err) {
-        console.error('displayName の同期に失敗しました', err);
-      }
-    }
+    await cognitoSignUp(email, password, displayName);
+  };
+
+  const confirmSignup = async (email: string, code: string) => {
+    await cognitoConfirmSignUp(email, code);
+  };
+
+  const resendCode = async (email: string) => {
+    await resendConfirmationCode(email);
   };
 
   const logout = async () => {
-    await signOut(auth);
+    cognitoSignOut();
+    setUser(null);
   };
 
   return (
@@ -71,6 +78,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: user !== null,
         login,
         signup,
+        confirmSignup,
+        resendCode,
         logout,
       }}
     >

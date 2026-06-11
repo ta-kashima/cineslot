@@ -1,15 +1,14 @@
 import axios from 'axios';
-import { auth } from './firebase';
+import { getIdToken } from './cognito';
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL ?? '/api',
 });
 
-// リクエスト時に Firebase IDトークンを自動付与（localStorage に保存しないためセキュア）
+// リクエスト時に Cognito IDトークンを自動付与
 apiClient.interceptors.request.use(async (config) => {
-  const user = auth.currentUser;
-  if (user) {
-    const token = await user.getIdToken();
+  const token = await getIdToken();
+  if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
@@ -19,9 +18,8 @@ apiClient.interceptors.request.use(async (config) => {
 apiClient.interceptors.response.use(undefined, async (error) => {
   if (error.response?.status === 401 && !error.config._retried) {
     error.config._retried = true;
-    const user = auth.currentUser;
-    if (user) {
-      const token = await user.getIdToken(true);
+    const token = await getIdToken(true);
+    if (token) {
       error.config.headers.Authorization = `Bearer ${token}`;
       return apiClient.request(error.config);
     }

@@ -7,8 +7,9 @@ export const LoginPage = () => {
     email, setEmail,
     password, setPassword,
     error, loading, handleSubmit,
-    showReset, resetSent, resetLoading, resetError,
-    handleResetPassword, toggleReset,
+    showReset, resetStep, resetDone, resetLoading, resetError,
+    resetCode, setResetCode, newPassword, setNewPassword,
+    handleRequestReset, handleConfirmReset, toggleReset,
   } = useLoginForm(() => navigate('/'));
 
   return (
@@ -20,14 +21,14 @@ export const LoginPage = () => {
 
         {showReset ? (
           <div className="space-y-4">
-            {resetSent ? (
+            {resetDone ? (
               <p className="rounded bg-green-50 px-3 py-2 text-sm text-green-700">
-                リセットメールを送信しました。メールをご確認ください。
+                パスワードを変更しました。新しいパスワードでログインしてください。
               </p>
-            ) : (
-              <form onSubmit={handleResetPassword} className="space-y-4">
+            ) : resetStep === 'request' ? (
+              <form onSubmit={handleRequestReset} className="space-y-4">
                 <p className="text-sm text-gray-600">
-                  登録済みのメールアドレスを入力してください。パスワードリセット用のリンクを送信します。
+                  登録済みのメールアドレスを入力してください。確認コードを送信します。
                 </p>
                 <div>
                   <label htmlFor="email" className="mb-1 block text-sm font-medium">
@@ -51,7 +52,54 @@ export const LoginPage = () => {
                   disabled={resetLoading}
                   className="w-full rounded-lg bg-primary py-2.5 font-semibold text-white transition-colors hover:bg-primary/90 disabled:opacity-50"
                 >
-                  {resetLoading ? '送信中...' : 'リセットメールを送信'}
+                  {resetLoading ? '送信中...' : '確認コードを送信'}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleConfirmReset} className="space-y-4">
+                <p className="text-sm text-gray-600">
+                  <span className="font-medium">{email}</span> 宛のコードと新しいパスワードを入力してください。
+                </p>
+                <div>
+                  <label htmlFor="resetCode" className="mb-1 block text-sm font-medium">
+                    確認コード
+                  </label>
+                  <input
+                    id="resetCode"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    required
+                    value={resetCode}
+                    onChange={(e) => setResetCode(e.target.value)}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 tracking-widest focus:outline-none focus:ring-2 focus:ring-primary/50"
+                    placeholder="123456"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="newPassword" className="mb-1 block text-sm font-medium">
+                    新しいパスワード（8文字以上）
+                  </label>
+                  <input
+                    id="newPassword"
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    minLength={8}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  />
+                </div>
+                {resetError && (
+                  <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{resetError}</p>
+                )}
+                <button
+                  type="submit"
+                  disabled={resetLoading}
+                  className="w-full rounded-lg bg-primary py-2.5 font-semibold text-white transition-colors hover:bg-primary/90 disabled:opacity-50"
+                >
+                  {resetLoading ? '変更中...' : 'パスワードを変更'}
                 </button>
               </form>
             )}
